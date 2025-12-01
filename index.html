@@ -1,0 +1,196 @@
+<!-- partner_form.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<span id="typing-text"></span>
+<script src="https://cdn.jsdelivr.net/npm/typed.js@2.1.0"></script>
+
+<script>
+    var typed = new Typed('#typing-text', {
+        strings: [
+            'Assignments ✍️',
+            'Home Work 😇',
+            'Practical Files 📂',
+            'PPTs 📊',
+            'Projects 💻'
+        ],
+        typeSpeed: 60,
+        backSpeed: 40,
+        loop: true
+    });
+</script>
+
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Join the Team — Partner Application</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root{--bg:#0f172a;--card:rgba(255,255,255,0.04);--muted:#94a3b8;--accent:#6366f1;}
+    body{margin:0;font-family:'Poppins',sans-serif;background:var(--bg);color:#f1f5f9;}
+    .container{max-width:700px;margin:40px auto;padding:20px;}
+    h2{text-align:center;font-weight:700;font-size:2rem;background:linear-gradient(90deg,var(--accent),#0ea5e9);-webkit-background-clip:text;color:transparent;}
+    .card{background:var(--card);padding:22px;border-radius:14px;border:1px solid rgba(255,255,255,0.06);box-shadow:0 10px 30px rgba(0,0,0,0.6);position:relative;}
+    .input-group{margin-bottom:14px;}
+    label{display:block;color:var(--muted);margin-bottom:6px;font-size:0.95rem;}
+    input,select{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.03);color:#f8fafc;font-size:1rem;}
+    .btn{width:100%;padding:13px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--accent),#0ea5e9);color:white;font-weight:700;cursor:pointer;}
+    .notice{display:none;padding:12px;border-radius:10px;margin-bottom:12px;}
+    .notice.closed{display:block;background:#ef4444;color:white;}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+    .chip{background:rgba(255,255,255,0.03);padding:8px 10px;border-radius:999px;color:var(--muted);font-weight:700;}
+    footer{margin-top:18px;text-align:center;color:var(--muted);}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Join the Team</h2>
+
+    <div class="card" id="formCard">
+      <div id="closedNotice" class="notice closed">Applications closed or check your connection.</div>
+
+      <div class="meta">
+        <div class="chip">Status: <span id="statusText">—</span></div>
+        <div class="chip">Slots left: <span id="slotsLeft">—</span></div>
+      </div>
+
+      <div class="form-container">
+        <form id="applyForm">
+            <div class="input-group">
+                <label>Full Name</label>
+                <input id="fullName" type="text" placeholder="e.g. Ayush Wadke" required>
+            </div>
+
+            <div class="input-group">
+                <label>Email Address</label>
+                <input id="email" type="email" placeholder="e.g. ayush@example.com" required>
+            </div>
+
+            <div class="input-group">
+                <label>Phone Number (WhatsApp)</label>
+                <input id="phone" type="tel" placeholder="7048×××××8" required>
+            </div>
+
+            <div class="input-group">
+                <label>College / University</label>
+                <input id="college" type="text" placeholder="e.g. COEP, Pune" required>
+            </div>
+
+            <div class="input-group">
+                <label>Expertise (Select all that apply)</label>
+                <select id="expertise" required>
+                    <option value="">Select your skill...</option>
+                    <option value="handwriting">Handwriting / Journals</option>
+                    <option value="ppt">PPT Making</option>
+                    <option value="coding">Coding / Technical Projects</option>
+                    <option value="Sheets">Drawing/ Sheet</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn">Submit Application</button>
+        </form>
+      </div>
+    </div>
+
+    <footer>© 2025 AssignmentAssist. Built by a Student, for Students.</footer>
+  </div>
+
+  <!-- Firebase + logic -->
+  <script type="module">
+    // Firebase config (unchanged)
+    const firebaseConfig = {
+      apiKey: "AIzaSyBgo3Ok300QkkHOXdJyEs6HujupcBRrNbA",
+      authDomain: "assignment-242bc.firebaseapp.com",
+      databaseURL: "https://assignment-242bc-default-rtdb.firebaseio.com",
+      projectId: "assignment-242bc",
+      storageBucket: "assignment-242bc.firebasestorage.app",
+      messagingSenderId: "117578871190",
+      appId: "1:117578871190:web:957d815aadbf7b298e6db7"
+    };
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+    import { getDatabase, ref, push, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-database.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const applyForm = document.getElementById('applyForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const closedNotice = document.getElementById('closedNotice');
+    const statusText = document.getElementById('statusText');
+    const slotsLeftEl = document.getElementById('slotsLeft');
+
+    const appsRef = ref(db, 'writer-applications');
+    const slotsTotalRef = ref(db, 'settings/writerSlots');
+    const slotsStatusRef = ref(db, 'settings/writerStatus');
+
+    let totalSlots = 10;
+    let statusOpen = true;
+    let currentCount = 0;
+
+    function refreshUI(){
+      const left = Math.max(0, totalSlots - currentCount);
+      slotsLeftEl.innerText = `${left} / ${totalSlots}`;
+      statusText.innerText = statusOpen ? 'OPEN' : 'CLOSED';
+      if(!statusOpen || left <= 0) {
+        closedNotice.style.display = 'block';
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = 0.6;
+      } else {
+        closedNotice.style.display = 'none';
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = 1;
+      }
+    }
+
+    // populate slots/status and listen to changes
+    onValue(slotsTotalRef, snap => { if(snap.exists()) totalSlots = Number(snap.val()); refreshUI(); });
+    onValue(slotsStatusRef, snap => { if(snap.exists()) statusOpen = (snap.val() === 'OPEN' || snap.val()===true); refreshUI(); });
+
+    // listen applications count
+    onValue(appsRef, snap => { const v = snap.val(); currentCount = v ? Object.keys(v).length : 0; refreshUI(); });
+
+    // helper: create partner ID
+    async function generatePartnerID(){
+      // find current count from DB snapshot (atomic-ish)
+      const snap = await get(appsRef);
+      const len = snap.exists() ? Object.keys(snap.val()).length + 1 : 1;
+      const id = 'PART-' + String(len).padStart(4,'0');
+      return id;
+    }
+
+    applyForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const left = Math.max(0, totalSlots - currentCount);
+      if(!statusOpen || left <= 0) {
+        alert('Applications closed or no slots left.');
+        refreshUI();
+        return;
+      }
+
+      const partnerID = await generatePartnerID();
+
+      const data = {
+        fullName: document.getElementById('fullName').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        college: document.getElementById('college').value,
+        expertise: document.getElementById('expertise').value,
+        timestamp: new Date().toISOString(),
+        partnerID: partnerID,
+        status: 'Pending'
+      };
+
+      push(appsRef, data).then(()=> {
+        alert('Application submitted! Your Partner ID: ' + partnerID);
+        e.target.reset();
+      }).catch(err => { console.error(err); alert('Submit failed.'); });
+    });
+
+    // basic defaults on missing settings
+    import { set as dbSet } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-database.js";
+    get(slotsTotalRef).then(s => { if(!s.exists()) dbSet(slotsTotalRef, 10); }).catch(()=>{});
+    get(slotsStatusRef).then(s => { if(!s.exists()) dbSet(slotsStatusRef, 'OPEN'); }).catch(()=>{});
+  </script>
+</body>
+</html>
